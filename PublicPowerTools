@@ -1,0 +1,121 @@
+project/
+  project.sql
+  README.md
+    In this repository, all required SQL statements for my final project Public Power Tools can be found. 
+    AI Disclosure: AI(Gemini) was used for insert statements to fill tables with data and to assist with the Aggregate query.
+
+  -- Create Statements --
+Create Table Categories (
+    category_id Int Primary Key,
+    category_name VARCHAR(100) NOT NULL
+  );
+
+  Create Table Members (
+    member_id INT Primary Key,
+    member_name VARCHAR(50) NOT NULL,
+    account_type VARCHAR(50),
+    phone_num VARCHAR(20) NOT NULL,
+    email VARCHAR(75)
+  );
+
+  Create Table Tools (
+    tool_id INT Primary Key,
+    tool_name VARCHAR (100) NOT NULL,
+    category_id INT References Categories(category_id)
+  );
+
+  Create Table Tool_status (
+    status_id INT Primary Key,
+    tool_id INT References Tools(tool_id),
+    status_label VARCHAR(50) NOT NULL
+  );
+
+  Create Table Rental_details (
+    rental_id INT Primary Key, 
+    member_id INT references Members(member_id),
+    tool_id INT references Tools(tool_id),
+    rental_date VARCHAR (50) NOT NULL,
+    return_date VARCHAR (50)
+  );
+
+-- Sample Data --
+INSERT INTO Categories (category_id, category_name) VALUES
+(1, 'Power Saws'),
+(2, 'Lawn & Garden'),
+(3, 'Demolition'),
+(4, 'Drills & Drivers');
+
+INSERT INTO Members (member_id, member_name, account_type, phone_num, email) VALUES
+(101, 'Travis Lemister', 'Residential', '555-0122', 'travis.lemister@example.com'),
+(102, 'Sarah Jenkins', 'Commercial', '555-0455', 's.jenkins@buildit.com'),
+(103, 'Mike Ross', 'Residential', '555-0988', 'mross@email.com'),
+(104, 'Elite Contracting', 'Commercial', '555-7722', 'admin@elitecontracting.com');
+
+INSERT INTO Tools (tool_id, tool_name, category_id) VALUES
+(501, 'DeWalt Circular Saw', 1),
+(502, 'Honda Gas Lawnmower', 2),
+(503, 'Bosch Jackhammer', 3),
+(504, 'Makita Impact Driver', 4),
+(505, 'Stihl Chainsaw', 2);
+
+INSERT INTO Tool_status (status_id, tool_id, status_label) VALUES
+(1, 501, 'Available'),
+(2, 502, 'In Use'),
+(3, 503, 'In Use'),
+(4, 504, 'Broken'),
+(5, 505, 'Available');
+
+INSERT INTO Rental_details (rental_id, member_id, tool_id, rental_date, return_date) VALUES
+(1001, 101, 503, '2026-04-10', NULL), -- Active rental for Travis
+(1002, 102, 502, '2026-04-12', NULL), -- Active rental for Sarah
+(1003, 103, 501, '2026-03-25', '2026-03-28'), -- Completed rental
+(1004, 104, 504, '2026-04-01', '2026-04-05'); -- Tool was returned but is now broken
+
+--Index--
+CREATE INDEX idx_tool_category ON Tools(category_id);
+
+--Required Queries--
+
+  -- Filter/Order By --
+  Select tool_id, tool_name 
+    From Tools 
+    Where category_id = 2 
+    Order By tool_name ASC;
+
+  -- Join --
+  Select t.tool_name, s.status_label 
+    From Tools T
+    Join Tool_status s ON t.tool_id = s.tool_id;
+
+  Select m.member_name, t.tool_name, r.rental_date 
+    From rental_details r
+    Join Members m ON r.member_id = m.member_id
+    Join Tools t ON r.tool_id = t.tool_id
+    Where r.return_date IS NULL;
+  
+  -- Aggregation --
+  Select c.category_name, COUNT(t.tool_id) AS total_tools
+    From Categories c
+    Left Join Tools t ON c.category_id = t.category_id
+    Group By c.category_name;
+
+  -- Subquery --
+  Select member_name, email 
+    From Members 
+    Where member_id IN (
+        Select member_id 
+          From rental_details 
+          Where tool_id = 503
+    );
+
+  -- Useful Query --
+  Select m.member_name, m.account_type, t.tool_name
+    From rental_details r
+    Join Members m ON r.member_id = m.member_id
+    join Tools t ON r.tool_id = t.tool_id
+    Where m.account_type = 'Commercial'
+  
+  
+
+  
+    
